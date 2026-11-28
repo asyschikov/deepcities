@@ -266,7 +266,7 @@ shapes) are larger, so a restore would need a small loader that binds values.
 
 ## Content CLI (`pnpm dc`)
 
-Content work (research, drafts, imports) happens in the `deepcities-research` repo,
+Content work (research, drafts, imports) happens in the `deepcities-data` repo,
 checked out next to this one: it holds the research, the content skills
 (`manage-content` is the playbook for this CLI) and a `pnpm dc` that runs this
 CLI from there. Only data the code itself uses stays here, in `scripts/data/`
