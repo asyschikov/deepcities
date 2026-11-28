@@ -2,10 +2,14 @@
 /**
  * backup — pull the site's backups to this machine (super admins).
  *
- *   pnpm backup pull [--all] [--no-media] [--private]
- *       Download the newest database dump (--all: every dump not here yet),
- *       load it into <dir>/deepcities.sqlite, and fetch photos not here yet
+ *   pnpm backup pull [--all] [--media] [--private]
+ *       Download the newest database dump (--all: every dump not here yet)
+ *       and load it into <dir>/deepcities.sqlite. Photos stay on the server
+ *       unless asked for: --media fetches every photo not here yet
  *       (--private: also visitors' private check-in photos).
+ *   pnpm backup photo <photoId>...
+ *       Fetch just these photos (ids from the `photo` table of the pulled
+ *       database) into <dir>/media/ and print where they are.
  *   pnpm backup run     Make a backup on the server now.
  *   pnpm backup list    The dumps the server holds.
  *
@@ -37,7 +41,7 @@ import { gunzipSync } from "node:zlib";
 
 const DEFAULT_URL = "https://deepcities.org";
 const CONFIG_PATH = join(homedir(), ".config", "deep-cities", "config.json");
-const BOOLEAN_FLAGS = ["all", "no-media", "private"] as const;
+const BOOLEAN_FLAGS = ["all", "media", "private"] as const;
 const DOWNLOADS_AT_ONCE = 6;
 
 interface Listed {
@@ -168,7 +172,7 @@ const pull = async (flags: Set<string>) => {
   const tables = loadSqlite(join(dir, latest.key), sqlite);
 
   // Photos never change once stored, so only new ones are fetched.
-  const media = flags.has("no-media")
+  const media = !flags.has("media")
     ? []
     : (await listBucket("media")).filter(
         (o) => flags.has("private") || !o.key.startsWith("checkins/"),
@@ -185,14 +189,49 @@ const pull = async (flags: Set<string>) => {
     dumpsDownloaded: wanted.map((d) => d.key),
     sqlite,
     tables,
-    media: flags.has("no-media")
-      ? "skipped"
+    media: !flags.has("media")
+      ? "not fetched (pull --media, or photo <id>)"
       : { total: media.length, downloaded: missing.length },
   };
 };
 
-const commands: Record<string, (flags: Set<string>) => Promise<unknown>> = {
+/** Fetch single photos by id, looked up in the pulled database. */
+const photo = async (_flags: Set<string>, ids: string[]) => {
+  if (ids.length === 0)
+    throw new Error("Usage: pnpm backup photo <photoId>...");
+  const dir = backupDir();
+  const sqlite = join(dir, "deepcities.sqlite");
+  if (!existsSync(sqlite))
+    throw new Error("No local database yet: run `pnpm backup pull` first");
+  const db = new DatabaseSync(sqlite, { readOnly: true });
+  const find = db.prepare("select object_key from photo where id = ?");
+  const keys = ids.map((id) => {
+    const key = find.get(id)?.object_key;
+    return { id, key: typeof key === "string" ? key : null };
+  });
+  db.close();
+  const unknown = keys.filter((k) => k.key === null).map((k) => k.id);
+  if (unknown.length > 0)
+    throw new Error(
+      `No such photos in the pulled database: ${unknown.join(", ")}`,
+    );
+  const files = keys.flatMap((k) =>
+    k.key ? [{ id: k.id, key: k.key, file: join(dir, "media", k.key) }] : [],
+  );
+  await inBatches(
+    files.filter((f) => !existsSync(f.file)),
+    DOWNLOADS_AT_ONCE,
+    (f) => download("media", f.key, f.file),
+  );
+  return files.map(({ id, file }) => ({ id, file }));
+};
+
+const commands: Record<
+  string,
+  (flags: Set<string>, args: string[]) => Promise<unknown>
+> = {
   pull,
+  photo,
   run: async () => (await api("run", { method: "POST" })).json(),
   list: async () => listBucket("backups", "db/"),
 };
@@ -202,19 +241,22 @@ const main = async () => {
   const flags = new Set(
     rest.filter((a) => a.startsWith("--")).map((a) => a.slice(2)),
   );
+  const args = rest.filter((a) => !a.startsWith("--"));
   const unknown = [
-    ...rest.filter((a) => !a.startsWith("--")),
+    ...(name === "photo" ? [] : args),
     ...[...flags].filter((f) => !BOOLEAN_FLAGS.some((known) => known === f)),
   ];
   const command = commands[name];
   if (!command || unknown.length > 0) {
     process.stderr.write(
-      "Usage: pnpm backup pull [--all] [--no-media] [--private] | run | list\n",
+      "Usage: pnpm backup pull [--all] [--media] [--private] | photo <id>... | run | list\n",
     );
     process.exitCode = name === "help" ? 0 : 1;
     return;
   }
-  process.stdout.write(`${JSON.stringify(await command(flags), null, 2)}\n`);
+  process.stdout.write(
+    `${JSON.stringify(await command(flags, args), null, 2)}\n`,
+  );
 };
 
 main().catch((err: unknown) => {
