@@ -10,6 +10,10 @@
  *   pnpm backup photo <photoId>...
  *       Fetch just these photos (ids from the `photo` table of the pulled
  *       database) into <dir>/media/ and print where they are.
+ *   pnpm backup export [dir]
+ *       Unpack the pulled database into YAML files (maps, places, routes,
+ *       documents) in <dir>/content/, or the folder given. The folder is
+ *       wiped and rewritten each time. See scripts/backup-export.ts.
  *   pnpm backup run     Make a backup on the server now.
  *   pnpm backup list    The dumps the server holds.
  *
@@ -38,6 +42,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import { gunzipSync } from "node:zlib";
+import { exportYaml } from "./backup-export.ts";
 
 const DEFAULT_URL = "https://deepcities.org";
 const CONFIG_PATH = join(homedir(), ".config", "deep-cities", "config.json");
@@ -226,12 +231,23 @@ const photo = async (_flags: Set<string>, ids: string[]) => {
   return files.map(({ id, file }) => ({ id, file }));
 };
 
+/** The pulled database as a folder of YAML files. */
+const exportContent = async (_flags: Set<string>, args: string[]) => {
+  if (args.length > 1) throw new Error("Usage: pnpm backup export [dir]");
+  const dir = backupDir();
+  const sqlite = join(dir, "deepcities.sqlite");
+  if (!existsSync(sqlite))
+    throw new Error("No local database yet: run `pnpm backup pull` first");
+  return exportYaml(sqlite, args[0] ? resolve(args[0]) : join(dir, "content"));
+};
+
 const commands: Record<
   string,
   (flags: Set<string>, args: string[]) => Promise<unknown>
 > = {
   pull,
   photo,
+  export: exportContent,
   run: async () => (await api("run", { method: "POST" })).json(),
   list: async () => listBucket("backups", "db/"),
 };
@@ -243,13 +259,13 @@ const main = async () => {
   );
   const args = rest.filter((a) => !a.startsWith("--"));
   const unknown = [
-    ...(name === "photo" ? [] : args),
+    ...(name === "photo" || name === "export" ? [] : args),
     ...[...flags].filter((f) => !BOOLEAN_FLAGS.some((known) => known === f)),
   ];
   const command = commands[name];
   if (!command || unknown.length > 0) {
     process.stderr.write(
-      "Usage: pnpm backup pull [--all] [--media] [--private] | photo <id>... | run | list\n",
+      "Usage: pnpm backup pull [--all] [--media] [--private] | photo <id>... | export [dir] | run | list\n",
     );
     process.exitCode = name === "help" ? 0 : 1;
     return;

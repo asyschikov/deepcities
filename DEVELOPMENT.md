@@ -231,17 +231,17 @@ listed contributors are. Banned users are read-only.
 
 ## Scripts
 
-| Script                                                 |                                                |
-| ------------------------------------------------------ | ---------------------------------------------- |
-| `pnpm dev`                                             | Dev server (Vite + local Workers runtime)      |
-| `pnpm re-seed`                                         | Reset local D1 and load `scripts/seed.ts` data |
-| `pnpm db:generate`                                     | New migration from schema changes (commit it)  |
-| `pnpm db:migrate`                                      | Apply migrations to local D1                   |
-| `pnpm set-role <email> <user\|super_admin> [--remote]` | Change a site role                             |
-| `pnpm mint-token <email> [--remote] [--name N]`        | Mint an API token directly in D1 (bootstrap)   |
-| `pnpm dc <command>`                                    | Content CLI, see below                         |
-| `pnpm backup pull` / `photo` / `run` / `list`          | Pull the site's backups to this machine        |
-| `pnpm check` / `pnpm typecheck` / `pnpm test`          | Biome / tsc / Vitest                           |
+| Script                                                   |                                                |
+| -------------------------------------------------------- | ---------------------------------------------- |
+| `pnpm dev`                                               | Dev server (Vite + local Workers runtime)      |
+| `pnpm re-seed`                                           | Reset local D1 and load `scripts/seed.ts` data |
+| `pnpm db:generate`                                       | New migration from schema changes (commit it)  |
+| `pnpm db:migrate`                                        | Apply migrations to local D1                   |
+| `pnpm set-role <email> <user\|super_admin> [--remote]`   | Change a site role                             |
+| `pnpm mint-token <email> [--remote] [--name N]`          | Mint an API token directly in D1 (bootstrap)   |
+| `pnpm dc <command>`                                      | Content CLI, see below                         |
+| `pnpm backup pull` / `export` / `photo` / `run` / `list` | Pull the site's backups to this machine        |
+| `pnpm check` / `pnpm typecheck` / `pnpm test`            | Biome / tsc / Vitest                           |
 
 ## Backups
 
@@ -259,6 +259,14 @@ every dump. Photos stay on the server: `pnpm backup photo <photoId>...` fetches
 the ones you need into `backups/media/`, and `pull --media` all of them
 (`--private`: also the private check-in photos). `pnpm backup run` makes a
 backup now.
+
+`pnpm backup export [dir]` unpacks the pulled database into YAML files in
+`backups/content/` (or the folder given), to read, grep and diff:
+`maps/<slug>/map.yaml`, one file per place under `maps/<slug>/places/<borough>/`,
+and the map's `routes/` and `documents/`; archived ones sit in `archived/`
+folders, and view maps get a `places.yaml` listing what was picked onto them.
+The folder is wiped and rewritten each run. Accounts, tokens, edit history and
+the drawn lines of routes are left out (`scripts/backup-export.ts`).
 
 The dump loads into SQLite as is. Loading it back into D1 has not been
 rehearsed: D1 limits a statement to 100 KB, and some rows (routes, area
