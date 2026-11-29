@@ -67,13 +67,16 @@ const loadConfig = () => {
 
 const config = loadConfig();
 
-/** `backups/` next to the main checkout's .git, whichever worktree runs this. */
+/**
+ * `backups/` next to the main checkout's .git, whichever worktree this script
+ * is in and wherever it is run from (the content repo runs it too).
+ */
 const backupDir = (): string => {
   if (process.env.DC_BACKUP_DIR) return resolve(process.env.DC_BACKUP_DIR);
   const common = execFileSync(
     "git",
     ["rev-parse", "--path-format=absolute", "--git-common-dir"],
-    { encoding: "utf8" },
+    { encoding: "utf8", cwd: import.meta.dirname },
   ).trim();
   return join(dirname(common), "backups");
 };
