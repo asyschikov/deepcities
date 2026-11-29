@@ -265,7 +265,8 @@ backup now.
 `maps/<slug>/map.yaml`, one file per place under `maps/<slug>/places/<borough>/`,
 and the map's `routes/` and `documents/`; archived ones sit in `archived/`
 folders, and view maps get a `places.yaml` listing what was picked onto them.
-The folder is wiped and rewritten each run. Accounts, tokens, edit history and
+The folder is wiped and rewritten each run; `pnpm backup sync` does the pull
+and the export in one go. Accounts, tokens, edit history and
 the drawn lines of routes are left out (`scripts/backup-export.ts`).
 
 The dump loads into SQLite as is. Loading it back into D1 has not been

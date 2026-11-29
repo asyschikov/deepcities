@@ -10,6 +10,8 @@
  *   pnpm backup photo <photoId>...
  *       Fetch just these photos (ids from the `photo` table of the pulled
  *       database) into <dir>/media/ and print where they are.
+ *   pnpm backup sync
+ *       pull, then export: the newest dump as SQLite and as YAML files.
  *   pnpm backup export [dir]
  *       Unpack the pulled database into YAML files (maps, places, routes,
  *       documents) in <dir>/content/, or the folder given. The folder is
@@ -251,6 +253,10 @@ const commands: Record<
   pull,
   photo,
   export: exportContent,
+  sync: async (flags) => {
+    const pulled = await pull(flags);
+    return { ...pulled, content: await exportContent(flags, []) };
+  },
   run: async () => (await api("run", { method: "POST" })).json(),
   list: async () => listBucket("backups", "db/"),
 };
@@ -268,7 +274,7 @@ const main = async () => {
   const command = commands[name];
   if (!command || unknown.length > 0) {
     process.stderr.write(
-      "Usage: pnpm backup pull [--all] [--media] [--private] | photo <id>... | export [dir] | run | list\n",
+      "Usage: pnpm backup sync | pull [--all] [--media] [--private] | photo <id>... | export [dir] | run | list\n",
     );
     process.exitCode = name === "help" ? 0 : 1;
     return;
