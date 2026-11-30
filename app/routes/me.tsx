@@ -155,6 +155,7 @@ const MePage = () => {
       <PageShell title={t("me_title")}>
         <Link
           to="/auth"
+          rel="nofollow"
           search={{ next: "/me" }}
           className="text-primary underline"
         >

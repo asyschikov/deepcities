@@ -120,7 +120,11 @@ export const RoutesPanel = () => {
         )}
         {!viewer && (
           <Button asChild size="sm" variant="outline" className="shrink-0">
-            <Link to="/auth" search={{ next: `/${city}/${slug}/r/new` }}>
+            <Link
+              to="/auth"
+              rel="nofollow"
+              search={{ next: `/${city}/${slug}/r/new` }}
+            >
               <Plus /> {t("routes_new")}
             </Link>
           </Button>

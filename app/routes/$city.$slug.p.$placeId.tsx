@@ -455,6 +455,7 @@ const PlacePage = () => {
           ) : !viewer ? (
             <Link
               to="/auth"
+              rel="nofollow"
               search={{ next: `/${city}/${slug}/p/${placeId}` }}
               className="text-sm text-primary underline"
             >

@@ -17,6 +17,7 @@ const VisitsPage = () => {
       ) : (
         <Link
           to="/auth"
+          rel="nofollow"
           search={{ next: "/me/visits" }}
           className="text-primary underline"
         >

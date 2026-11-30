@@ -38,6 +38,7 @@ const NewRoute = () => {
         <p className="text-sm">
           <Link
             to="/auth"
+            rel="nofollow"
             search={{ next: `/${city}/${slug}/r/new` }}
             className="text-primary underline"
           >

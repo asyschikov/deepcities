@@ -654,6 +654,7 @@ export const VisitPanel = ({
       <section className={cn("space-y-2 rounded-lg border p-3", className)}>
         <Link
           to="/auth"
+          rel="nofollow"
           search={{ next: href }}
           className="text-sm text-primary underline"
         >

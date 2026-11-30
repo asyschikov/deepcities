@@ -36,6 +36,7 @@ const NewPlace = () => {
         <p className="text-sm">
           <Link
             to="/auth"
+            rel="nofollow"
             search={{ next: `/${city}/${slug}/new` }}
             className="text-primary underline"
           >

@@ -176,7 +176,7 @@ export const SiteHeader = () => {
           </DropdownMenu>
         ) : (
           <Button asChild size="sm" variant="outline">
-            <Link to="/auth" search={{ next: href }}>
+            <Link to="/auth" rel="nofollow" search={{ next: href }}>
               {t("header_sign_in")}
             </Link>
           </Button>

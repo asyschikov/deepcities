@@ -582,6 +582,7 @@ const RoutePage = () => {
           ) : !viewer ? (
             <Link
               to="/auth"
+              rel="nofollow"
               search={{ next: `/${city}/${slug}/r/${routeId}` }}
               className="text-sm text-primary underline"
             >

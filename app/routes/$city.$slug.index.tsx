@@ -226,7 +226,11 @@ const MapIndex = () => {
                   <Plus /> {t("map_suggest_place")}
                 </Link>
               ) : (
-                <Link to="/auth" search={{ next: `/${city}/${slug}/new` }}>
+                <Link
+                  to="/auth"
+                  rel="nofollow"
+                  search={{ next: `/${city}/${slug}/new` }}
+                >
                   <Plus /> {t("map_suggest_place")}
                 </Link>
               )}
