@@ -60,7 +60,12 @@ export const mapSearchSchema = z.object({
 });
 export type MapSearch = z.infer<typeof mapSearchSchema>;
 
-/** Kept on every link within a map. */
+/**
+ * Kept on every link within a map. Not `map` (the view): it would give every
+ * place link a different address per pan, which search engines crawl as
+ * thousands of copies. The map stays mounted across its child pages, so the
+ * view survives anyway, and moving the map writes it back into the URL.
+ */
 export const MAP_RETAINED_PARAMS = [
   "lang",
   "areas",
@@ -76,7 +81,6 @@ export const MAP_RETAINED_PARAMS = [
   "filters",
   "mode",
   "loop",
-  "map",
 ] as const satisfies readonly (keyof MapSearch)[];
 
 /** A boolean search param of the current map page, with its setter. */
