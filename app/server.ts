@@ -16,6 +16,7 @@ import {
 import { handleBackups, scheduledBackup } from "./lib/backup.server";
 import { createDb } from "./lib/db";
 import { checkinPhoto, photo } from "./lib/db/schema";
+import { scheduledIndexNow } from "./lib/indexnow.server";
 import { PREFIXED_LANGS } from "./lib/place-page";
 import { redirectFor } from "./lib/redirects.server";
 import type { ServerEnv } from "./lib/server-env";
@@ -218,12 +219,16 @@ export default {
     return render();
   },
 
-  /** The nightly backup (the cron in wrangler.jsonc). */
+  /**
+   * The nightly cron (wrangler.jsonc): the backup, and IndexNow for the
+   * day's changed pages.
+   */
   async scheduled(
     _controller: ScheduledController,
     env: ServerEnv,
     ctx: ExecutionContext,
   ): Promise<void> {
     ctx.waitUntil(scheduledBackup(env));
+    ctx.waitUntil(scheduledIndexNow(env, createDb(env.DB)));
   },
 };
