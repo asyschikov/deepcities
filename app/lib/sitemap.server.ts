@@ -27,6 +27,14 @@ const escapeXml = (s: string) =>
       })[c] ?? c,
   );
 
+/**
+ * Places the map ranks as footnotes stay on the site but out of the sitemap
+ * for now, so a new domain is judged on its best pages first (Search
+ * Console, Dec 2026: Google crawled thousands of places and indexed few).
+ * Unranked places (theme maps' picks) stay in.
+ */
+const UNLISTED_RANKS = ["Okay", "Skip"];
+
 const day = (d: Date) => d.toISOString().slice(0, 10);
 
 export const sitemapEntries = async (db: Database): Promise<Entry[]> => {
@@ -53,6 +61,7 @@ export const sitemapEntries = async (db: Database): Promise<Entry[]> => {
         prefixedTitles: sql<
           string | null
         >`json_extract(${place.translations}, ${`$.${PREFIXED_LANGS[0]}.title`})`,
+        rank: sql<string | null>`json_extract(${place.attributes}, '$.rank')`,
         updatedAt: place.updatedAt,
       })
       .from(place)
@@ -90,7 +99,7 @@ export const sitemapEntries = async (db: Database): Promise<Entry[]> => {
   // prefix the home map offers (a place only where it has a translation).
   const placeEntries = places.flatMap((p) => {
     const home = mapById.get(p.collectionId);
-    if (!home) return [];
+    if (!home || (p.rank && UNLISTED_RANKS.includes(p.rank))) return [];
     const path = `/${citySlug(home.city)}/p/${placeParam(p)}`;
     const prefixed = PREFIXED_LANGS.filter(
       (l) =>
