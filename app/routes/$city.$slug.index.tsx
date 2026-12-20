@@ -16,6 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DocumentList } from "~/components/DocumentList";
 import { ListsPanel } from "~/components/ListsPanel";
+import { MapPlaceLink } from "~/components/MapPlaceLink";
 import { RoleBadge } from "~/components/RoleBadge";
 import { RoutesPanel } from "~/components/RoutesPanel";
 import { Badge } from "~/components/ui/badge";
@@ -550,9 +551,10 @@ const MapIndex = () => {
                   onFocus={() => setHoverPlaceId(p.id)}
                   onBlur={() => setHoverPlaceId(null)}
                 >
-                  <Link
-                    to="/$city/$slug/p/$placeId"
-                    params={{ city, slug, placeId: p.id }}
+                  <MapPlaceLink
+                    city={city}
+                    slug={slug}
+                    place={p}
                     className="flex gap-3 p-4 transition hover:bg-muted/60"
                   >
                     <div
@@ -611,7 +613,7 @@ const MapIndex = () => {
                         {p.summary}
                       </p>
                     </div>
-                  </Link>
+                  </MapPlaceLink>
                 </li>
               );
             })}

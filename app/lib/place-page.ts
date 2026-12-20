@@ -12,6 +12,7 @@ import {
   jsonLdScript,
   placeJsonLd,
   seoMeta,
+  withCity,
 } from "./seo";
 
 /** Content languages that have their own path prefix (a route each). */
@@ -130,7 +131,8 @@ export const placeHead = (d: PlacePageShape) => {
   return {
     meta: [
       ...seoMeta({
-        title: `${d.place.title}, ${where} · ${d.home.title}`,
+        // People search "<place> amsterdam": name the city in the title.
+        title: `${withCity(`${d.place.title}, ${where}`, d.city.name)} · ${d.home.title}`,
         description: d.place.summary,
         path,
         photoId,
