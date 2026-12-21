@@ -60,15 +60,24 @@ import { createCaller } from "~/trpc/caller";
 import { useTRPC } from "~/trpc/client";
 
 const loadMap = createServerFn({ method: "GET" })
-  .validator((p: { city: string; slug: string; lang?: ContentLang }) => p)
-  .handler(async ({ data: { city, slug, lang } }) => {
+  .validator(
+    (p: {
+      city: string;
+      slug: string;
+      lang?: ContentLang;
+      withPlaces: boolean;
+    }) => p,
+  )
+  .handler(async ({ data: { city, slug, lang, withPlaces } }) => {
     const caller = await createCaller();
     try {
       const view = await caller.collection.bySlug({ city, slug });
-      const places = await caller.place.list({
-        collectionId: view.collection.id,
-        forMap: { lang },
-      });
+      const places = withPlaces
+        ? await caller.place.list({
+            collectionId: view.collection.id,
+            forMap: { lang },
+          })
+        : null;
       return { view, places };
     } catch (err) {
       if (err instanceof TRPCError && err.code === "NOT_FOUND") return null;
@@ -77,6 +86,7 @@ const loadMap = createServerFn({ method: "GET" })
   });
 
 const FALLBACK_CATEGORY = { label: "", color: "#57534e" };
+const NO_PLACES: never[] = [];
 
 const MapLayout = () => {
   const { t } = useTranslation();
@@ -93,13 +103,16 @@ const MapLayout = () => {
   });
   // The slim list (see `forMap`): texts in the shown language only, so a
   // language switch reloads it (the loader depends on `lang`).
-  const { data: rawPlaces } = useQuery({
+  const { data: fetchedPlaces } = useQuery({
     ...trpc.place.list.queryOptions({
       collectionId: rawView.collection.id,
       forMap: { lang: urlSearch.lang },
     }),
-    initialData: initial.places,
+    initialData: initial.places ?? undefined,
   });
+  // A place's map view is served without the list (see the loader): the
+  // pins arrive a moment after the page opens.
+  const rawPlaces = fetchedPlaces ?? NO_PLACES;
 
   // Content language: the map's own unless the reader picked another it offers.
   const baseLang = rawView.collection.language;
@@ -617,8 +630,19 @@ export const Route = createFileRoute("/$city/$slug")({
     middlewares: [retainSearchParams([...MAP_RETAINED_PARAMS])],
   },
   loaderDeps: ({ search }) => ({ lang: search.lang }),
-  loader: async ({ params, deps }) => {
-    const data = await loadMap({ data: { ...params, lang: deps.lang } });
+  loader: async ({ params, deps, location }) => {
+    // A place opened on a map: its server-rendered page leaves out the map's
+    // whole place list (over a megabyte for a big map), which the browser
+    // fetches after it opens. Search engines crawl thousands of these pages
+    // and index the place's own page instead (the canonical), so they only
+    // pay for the light part. The map's own page keeps the list: its links
+    // are how crawlers reach the places.
+    const withPlaces = !(
+      import.meta.env.SSR && /\/p\/[^/]+\/?$/.test(location.pathname)
+    );
+    const data = await loadMap({
+      data: { ...params, lang: deps.lang, withPlaces },
+    });
     if (!data) throw notFound();
     return data;
   },
